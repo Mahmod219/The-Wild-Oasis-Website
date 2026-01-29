@@ -1,4 +1,4 @@
-import { getBookedDatesByCabinId, getCabin } from "../_lib/data-service";
+import { getBookedDatesByCabinId, getCabin } from "../../../_lib/data-service";
 
 export async function GET(request, { params }) {
   const { cabinId } = params;
