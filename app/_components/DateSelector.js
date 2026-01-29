@@ -1,41 +1,67 @@
-import { isWithinInterval } from "date-fns";
+"use client";
+
+import {
+  differenceInDays,
+  isPast,
+  isSameDay,
+  isWithinInterval,
+} from "date-fns";
 import { DayPicker } from "react-day-picker";
 import "react-day-picker/dist/style.css";
+import { useReservation } from "./ReservationContext";
 
 function isAlreadyBooked(range, datesArr) {
   return (
     range.from &&
     range.to &&
     datesArr.some((date) =>
-      isWithinInterval(date, { start: range.from, end: range.to })
+      isWithinInterval(date, { start: range.from, end: range.to }),
     )
   );
 }
 
-function DateSelector() {
-  // CHANGE
-  const regularPrice = 23;
-  const discount = 23;
-  const numNights = 23;
-  const cabinPrice = 23;
-  const range = { from: null, to: null };
+function DateSelector({ settings, cabin, bookedDates }) {
+  const { range, setRange, resetRange } = useReservation();
 
-  // SETTINGS
-  const minBookingLength = 1;
-  const maxBookingLength = 23;
+  const displayRange = isAlreadyBooked(range, bookedDates) ? {} : range;
+
+  const { regularPrice, discount } = cabin;
+  const numNights = differenceInDays(displayRange.to, displayRange.from);
+  const cabinPrice = numNights * (regularPrice - discount);
+
+  const { minBookingLength, maxBookingLength } = settings;
 
   return (
-    <div className="flex flex-col justify-between">
+    <div className="flex flex-col justify-between  ">
       <DayPicker
-        className="pt-12 place-self-center"
+        className="pt-12 place-self-center block w-fit "
         mode="range"
+        selected={displayRange}
+        onSelect={setRange}
         min={minBookingLength + 1}
         max={maxBookingLength}
-        fromMonth={new Date()}
-        fromDate={new Date()}
-        toYear={new Date().getFullYear() + 5}
+        startMonth={new Date(new Date().getFullYear(), new Date().getMonth())}
+        endMonth={new Date(new Date().getFullYear() + 5, 11)}
         captionLayout="dropdown"
         numberOfMonths={2}
+        disabled={[
+          { before: new Date() },
+          (date) => bookedDates.some((d) => isSameDay(d, date)),
+        ]}
+        modifiers={{ booked: bookedDates }}
+        classNames={{
+          months: "flex flex-col  gap-6",
+          caption_label: "text-lg font-semibold",
+          day: "rounded-md hover:bg-accent-600 hover:text-primary-900",
+          day_disabled:
+            "text-gray-500 opacity-40 cursor-not-allowed hover:bg-transparent",
+          day_booked:
+            "bg-red-500 text-white cursor-not-allowed hover:bg-red-500",
+          day_range_start: "bg-accent-600 text-primary-900 rounded-l-full",
+          day_range_middle: "bg-accent-200 text-primary-900",
+          day_range_end: "bg-accent-600 text-primary-900 rounded-r-full",
+          day_today: "border border-accent-500",
+        }}
       />
 
       <div className="flex items-center justify-between px-8 bg-accent-500 text-primary-800 h-[72px]">
@@ -69,7 +95,7 @@ function DateSelector() {
         {range.from || range.to ? (
           <button
             className="border border-primary-800 py-2 px-4 text-sm font-semibold"
-            onClick={() => resetRange()}
+            onClick={resetRange}
           >
             Clear
           </button>
